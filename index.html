@@ -153,6 +153,10 @@ body[data-page=home]::after{display:none}
 .grip{touch-action:none;-webkit-touch-callout:none;cursor:grab}
 .cdel{position:absolute;right:4px;top:8px;width:68px;height:44px;padding:0;color:var(--clay)}
 .cat.dragging{z-index:4;opacity:.85}.cat.dragging .crow{box-shadow:0 10px 24px #0003}
+*{-webkit-tap-highlight-color:transparent}
+button,summary,.file,header,#nav,dialog{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,summary,.file,dialog,button:focus,button:focus-visible,summary:focus,dialog:focus{outline:none}
+button{touch-action:manipulation}.sw .item,.crow{touch-action:pan-y}.grip{touch-action:none}
 </style></head><body>
 <header><span id="back"></span><h1 id="title">Verda</h1><button id="help" aria-label="此頁說明"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.700V15M12 19h.01"/></svg></button></header><dialog id="tip"><div></div></dialog><main id="app">載入中…</main><nav id="nav" hidden></nav>
 <script>
@@ -186,6 +190,7 @@ function drawNav(){nav.hidden=false;nav.innerHTML='';NAV.forEach(([t,go,i,pages]
   b.innerHTML=icon(typeof i==='number'?ICONS[i]:i)+t;if(pages.includes(page))b.setAttribute('aria-current','page');nav.append(b)})}
 app.addEventListener('input',()=>app.dirty=true);app.addEventListener('change',()=>app.dirty=true);
 let tap;addEventListener('pointerdown',e=>tap=[e.clientX,e.clientY],true);addEventListener('pointerup',e=>{if(!tap||Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>10)return;const f=document.createElement('div');f.className='fly';f.style.left=e.clientX+'px';f.style.top=e.clientY+'px';(document.querySelector('dialog[open]')||document.body).append(f);setTimeout(()=>f.remove(),1200)},true);
+addEventListener('click',e=>e.target.closest?.('button,summary')?.blur(),true);
 const HELP={home:'選擇要使用的功能。備份放在「其他」。',list:'植物品種知識庫，每個品種建立一份。可搜尋、依分類篩選、管理分類。\n\n其他 → 回收區：移除的品種和養護紀錄會先放在這裡，可以按「還原」救回。還有植株使用中的品種不能移除。',edit:'填寫品種資料。「一鍵添加」可貼上「欄位名稱：內容」一次填入。按下方「儲存」才會保存，左上角返回不會儲存。',records:'實際種植的每一株植物，依品種分組。可以不指定品種。',plant:'填寫這一株的資料，可選擇所屬植株資料並查看。按「儲存」才會保存。',journal:'集中查看養護紀錄，可依類型篩選或搜尋。\n\n其他 → 回收區：移除的品種和養護紀錄會先放在這裡，可以按「還原」救回。',log:'記錄澆水、施肥等事件，一筆可勾選多株植物。',props:'每一批扦插、播種、分株等是一個繁殖項目。',propEdit:'填寫批次資料。數量決定子代株數，之後只能增加。',propView:'更新每株子代的進度、新增過程紀錄。「已穩定」的子代可以轉入植株記錄。',cats:'鉛筆改名，＋新增子分類。長按三條線 0.5 秒後拖曳排序，左滑可刪除。刪除後裡面的植物會移到上一層。',trash:'回收區用來暫放移除的品種和養護紀錄，避免誤刪。按「還原」就會回到原本的位置。',other:'匯出備份可保存資料。匯入備份會覆蓋目前所有資料。'};
 let page='home';
 function title(t,k){page=k;document.body.dataset.page=k;app.dirty=false;app.onchange=app.oninput=null;drawNav();document.getElementById('app').className=k==='home'?'bubbles':'';document.getElementById('title').textContent=t;document.getElementById('back').replaceChildren()}
