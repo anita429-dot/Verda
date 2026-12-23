@@ -157,6 +157,18 @@ body[data-page=home]::after{display:none}
 button,summary,.file,header,#nav,dialog{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button,summary,.file,dialog,button:focus,button:focus-visible,summary:focus,dialog:focus{outline:none}
 button{touch-action:manipulation}.sw .item,.crow{touch-action:pan-y}.grip{touch-action:none}
+.namerow{display:flex;gap:8px;align-items:center}.namerow textarea{flex:1;min-width:0}
+.cam{flex:none;width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%}
+dialog.pics,dialog.crop{width:min(92vw,420px);max-height:88vh;border:0;border-radius:20px;padding:16px;background:var(--card);color:var(--ink);text-align:center}
+dialog.crop canvas{width:100%;max-width:min(360px,50vh);aspect-ratio:1;border-radius:12px;background:#0002;touch-action:none}
+dialog.crop p{margin:0 0 8px}dialog.crop .row{justify-content:center}
+#app h3{justify-self:stretch;grid-column:1/-1;background:none;border-radius:0;border-top:2px solid var(--leaf);padding:14px 0 0;margin:26px 0 4px;backdrop-filter:none}
+body:has(#nav:not([hidden])) .bar.savebar{border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;bottom:calc(80px + env(safe-area-inset-bottom));justify-content:center;pointer-events:none}
+.bar.savebar button{flex:0 0 auto;padding:6px 44px;border-radius:99px;pointer-events:auto;background:color-mix(in srgb,var(--leaf) 90%,transparent)}
+html,body,*,*::before,*::after{-webkit-tap-highlight-color:rgba(0,0,0,0)!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default}
+*:focus,*:focus-visible,*:active{outline:0!important}
+::selection{background:color-mix(in srgb,var(--leaf) 45%,transparent)}
 </style></head><body>
 <header><span id="back"></span><h1 id="title">Verda</h1><button id="help" aria-label="此頁說明"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.700V15M12 19h.01"/></svg></button></header><dialog id="tip"><div></div></dialog><main id="app">載入中…</main><nav id="nav" hidden></nav>
 <script>
@@ -179,7 +191,7 @@ function btn(text,fn,cls){const b=document.createElement('button');b.textContent
   const g=/回收/.test(text)?'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>':/^新增/.test(text)?'<path d="M12 5v14M5 12h14"/>':text==='管理分類'?'<path d="M3 6h6l2 2h10v11H3z"/>':'';
   if(g){b.insertAdjacentHTML('afterbegin',icon(g));b.classList.add('ic')}b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){fail(e)}b.disabled=false};return b}
 function bar(...x){const b=x.find(e=>e.textContent.startsWith('返回'));if(b){b.innerHTML=icon('<path d="M15 5l-7 7 7 7"/>');b.setAttribute('aria-label','返回');document.getElementById('back').replaceChildren(b)}
-  const rest=x.filter(e=>e!==b);if(!rest.length)return '';const d=row(...rest);d.classList.add('bar');return d}
+  const rest=x.filter(e=>e!==b);if(!rest.length)return '';const d=row(...rest);d.classList.add('bar');if(rest.length===1&&rest[0].textContent==='儲存')d.classList.add('savebar');return d}
 const icon=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const ICONS=['<path d="M5 19C4 9 10 4 20 4c0 10-5 16-15 15zM5 19l9-9"/>','<path d="M6 14h12l-2 7H8zM12 14V8M12 9C8 9 6 7 6 4c4 0 6 2 6 5M12 8c0-3 2-5 6-5 0 3-2 5-6 5"/>','<path d="M12 21V9M12 13L6 8M12 11l6-6"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="4" r="2"/><circle cx="12" cy="6" r="2"/>','<path d="M6 3h13v18H6zM3 7h5M3 12h5M3 17h5M11 8h5M11 12h5"/>','<circle cx="4.5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="19.5" cy="12" r="2.6"/>'];
 function applyTheme(d){document.documentElement.classList.toggle('dark',d)}
@@ -197,7 +209,7 @@ function title(t,k){page=k;document.body.dataset.page=k;app.dirty=false;app.onch
 const tip=document.getElementById('tip');
 document.getElementById('help').onclick=()=>{tip.firstElementChild.textContent=HELP[page];if(['list','journal','trash'].includes(page)){const m=document.createElement('small');m.textContent=NOTE;tip.firstElementChild.append(m)}tip.showModal()};
 tip.onclick=e=>{if(e.target===tip)tip.close()};
-async function other(){title('其他','other');app.innerHTML='';const two=row(...backupButtons());two.classList.add('backup');app.append(two,row(btn('回收區',trash)),row(btn('自訂選項與位置',options_)),row(btn('全站搜尋',search),btn('統計總覽',stats),btn('植物比較',compare)),row(btn('問題診斷',diagnose)),bar(btn('返回主頁',home)))}
+async function other(){title('其他','other');app.innerHTML='';queueMicrotask(()=>app.insertAdjacentHTML('beforeend','<p><small>版本 1223-A</small></p>'));const two=row(...backupButtons());two.classList.add('backup');app.append(two,row(btn('回收區',trash)),row(btn('自訂選項與位置',options_)),row(btn('全站搜尋',search),btn('統計總覽',stats),btn('植物比較',compare)),row(btn('問題診斷',diagnose)),bar(btn('返回主頁',home)))}
 function row(...x){const d=document.createElement('div');d.className='row';d.append(...x);return d}
 
 const NAMES=Object.values(GROUPS).flat();
@@ -209,7 +221,7 @@ function quick(){
       if(m){k=NAMES.includes(m[1])?m[1]:null;if(k)got[k]=m[2].trim();else bad.push(m[1])}else if(k&&line.trim())got[k]=(got[k]?got[k]+'\n':'')+line.trim()}
     let n=0;for(const [f,v] of Object.entries(got))if(v){const x=app.querySelector(`[data-f="${f}"]`);x.value=v;x.rows=v.split('\n').length;n++}
     if(n)app.dirty=true;
-    alert(`已填入 ${n} 個欄位，確認後請按「儲存」。`+(bad.length?'\n無法辨識：'+bad.join('、'):''))},'main')));
+    if(bad.length)alert('無法辨識的欄位：'+bad.join('、'))},'main')));
   const wrap=document.createElement('div');
   wrap.append(row(btn('一鍵添加',()=>{d.hidden=!d.hidden},'main'),btn('複製空白格式',async()=>{const x=NAMES.map(n=>n+'：').join('\n');
     try{await navigator.clipboard.writeText(x);alert('已複製空白格式')}catch(e){d.hidden=false;t.value=x;t.select();alert('無法自動複製，請長按輸入框手動複製')}})),d);
@@ -391,6 +403,24 @@ async function list(){
 
 function shrink(file){return new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{const r=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);toWebp(c).then(ok,no)};i.onerror=()=>no(Error('無法讀取這張照片'));i.src=u})}
 
+function cropAll(files){return new Promise(async(done,no)=>{let imgs;try{imgs=await Promise.all(files.map(f=>new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok({i,z:1,x:0,y:0});i.onerror=()=>bad(Error('無法讀取這張照片'));i.src=URL.createObjectURL(f)})))}catch(e){return no(e)}
+  if(!imgs.length)return done([]);let n=0;const d=document.createElement('dialog');d.className='crop';
+  d.innerHTML='<p></p><canvas width="600" height="600"></canvas><input type="range" min="1" max="4" step="0.01" aria-label="縮放"><div class="row"></div><div class="row"></div>';
+  const cv=d.querySelector('canvas'),cx=cv.getContext('2d'),range=d.querySelector('input'),[nav1,extra]=d.querySelectorAll('.row');
+  const paint=(c,s,size)=>{const k=Math.max(size/s.i.width,size/s.i.height)*s.z,w=s.i.width*k,h=s.i.height*k,mx=(w-size)/2/size,my=(h-size)/2/size;s.x=Math.max(-mx,Math.min(mx,s.x));s.y=Math.max(-my,Math.min(my,s.y));c.drawImage(s.i,(size-w)/2+s.x*size,(size-h)/2+s.y*size,w,h)};
+  const close=()=>{imgs.forEach(s=>URL.revokeObjectURL(s.i.src));d.close();d.remove()};
+  const finish=async()=>{try{const out=[];for(const s of imgs.filter(s=>!s.skip)){const size=Math.round(Math.max(200,Math.min(1280,Math.min(s.i.width,s.i.height)/s.z))),c=document.createElement('canvas');c.width=c.height=size;paint(c.getContext('2d'),s,size);out.push(await toWebp(c))}close();done(out)}catch(e){close();no(e)}};
+  const show=()=>{const s=imgs[n];d.querySelector('p').textContent=`${n+1} / ${imgs.length}${s.skip?'（這張不要）':''}`;range.value=s.z;cx.clearRect(0,0,600,600);paint(cx,s,600);cv.style.opacity=s.skip?.35:1;
+    const last=n===imgs.length-1,prev=btn('上一張',()=>{n--;show()}),skip=btn(s.skip?'這張要了':'這張不要',()=>{s.skip=!s.skip;if(s.skip&&!last)n++;show()}),next=btn(last?'完成':'下一張',()=>{if(last)return finish();n++;show()},'main');nav1.replaceChildren(prev,skip,next);prev.disabled=!n};
+  range.oninput=()=>{imgs[n].z=Number(range.value);show()};
+  let p;cv.onpointerdown=e=>{p=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>p=null;
+  cv.onpointermove=e=>{if(!p)return;const s=imgs[n],w=cv.clientWidth;s.x+=(e.clientX-p[0])/w;s.y+=(e.clientY-p[1])/w;p=[e.clientX,e.clientY];cx.clearRect(0,0,600,600);paint(cx,s,600)};
+  extra.append(btn('取消全部',()=>{close();done([])}));d.oncancel=e=>{e.preventDefault();close();done([])};document.body.append(d);d.showModal();show()})}
+function photoDialog(){const input=app.querySelector('#f'),box=app.querySelector('#p'),name=app.querySelector('[data-f="中文名稱"]');
+  const d=document.createElement('dialog');d.className='pics';d.innerHTML='<h2>照片</h2>';input.previousElementSibling===box&&box.previousElementSibling.remove();input.hidden=true;
+  d.append(box,input,row(btn('添加照片',()=>input.click(),'main'),btn('完成',()=>d.close())));d.onclick=e=>{if(e.target===d)d.close()};
+  const cam=btn('',()=>d.showModal(),'cam');cam.innerHTML=icon('<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>');cam.setAttribute('aria-label','照片');
+  const line=document.createElement('div');line.className='namerow';name.replaceWith(line);line.append(name,cam);app.append(d)}
 async function edit(s){
   const isNew=!s;s=s||{id:uid(),fields:{},createdAt:new Date().toISOString()};
   let photos=(await all('photos')).filter(p=>p.ownerId===s.id);const removed=[],c=await all('categories'),count=(await all('plants')).filter(x=>x.speciesId===s.id).length;app.dirty=false;title(isNew?'新增品種':s.fields['中文名稱'],'edit');
@@ -398,14 +428,14 @@ async function edit(s){
   app.querySelector('#p').previousElementSibling.insertAdjacentHTML('beforebegin',tagInput(s));app.querySelector('#p').previousElementSibling.before(customRows(s.custom));app.prepend(quick());app.oninput=app.onchange=e=>{if(e.target.dataset.f||e.target.id==='cat')app.dirty=true};
   const box=app.querySelector('#p');
   const draw=()=>{box.innerHTML='';photos.forEach(p=>{const d=document.createElement('span');d.className='ph';d.innerHTML=`<img src="${esc(p.data)}" alt="植物照片">`;d.append(coverBtn(p,photos,draw));d.append(btn('✕',async()=>{if(!await ask('確定要刪除這張照片嗎？儲存後生效。'))return;photos=photos.filter(x=>x!==p);removed.push(p.id);app.dirty=true;draw()}));box.append(d)})};draw();
-  app.querySelector('#f').onchange=async e=>{try{for(const f of e.target.files)photos.push({id:uid(),ownerId:s.id,ownerType:'species',data:await shrink(f),date:new Date().toISOString()});app.dirty=true;draw()}catch(x){fail(x)}e.target.value=''};
+  app.querySelector('#f').onchange=async e=>{try{for(const data of await cropAll([...e.target.files]))photos.push({id:uid(),ownerId:s.id,ownerType:'species',data,date:new Date().toISOString()});app.dirty=true;draw()}catch(x){fail(x)}e.target.value=''};
   const save=btn('儲存',async()=>{app.querySelectorAll('[data-f]').forEach(t=>s.fields[t.dataset.f]=t.value.trim());
     if(!s.fields['中文名稱'])return alert('請先填寫中文名稱');
     s.categoryId=app.querySelector('#cat').value||null;s.tags=readTags();s.custom=readCustom();await write(['species','photos'],o=>{o('species').put(s);removed.forEach(id=>o('photos').delete(id));photos.forEach(p=>o('photos').put(p))});await list()},'main'),actions=[];
   if(!isNew)actions.push(btn('移到回收區',async()=>{if(count)return alert('這個品種還有植株紀錄，不能刪除。');if(!await ask('移到回收區？之後可以到「其他 → 回收區」還原。'))return;
     await write(['species','trash'],o=>{o('trash').put({id:s.id,type:'species',deletedAt:new Date().toISOString(),data:s});o('species').delete(s.id)});await list()},'del'));
   if(!isNew){const i=document.createElement('p');i.textContent=`正式植株總數：${count}`;app.append(i)}
-  app.append(row(...actions),bar(btn('返回（不儲存）',list),save));scrollTo(0,0);
+  app.append(row(...actions),bar(btn('返回（不儲存）',list),save));photoDialog();scrollTo(0,0);
 }
 
 const NOTE='回收區的項目滿 30 天會自動永久刪除，連同照片。';
@@ -436,7 +466,7 @@ function careBox(id,isProp){const d=document.createElement('div');d.style.whiteS
       await write(['care_logs'],o=>o('care_logs').put({id:uid(),type,date,time,plantIds:isProp?[]:[id],...(isProp?{propagationId:id}:{}),material:type==='施肥'?m.value.trim():''}));await draw()}))))};
   draw().catch(fail);return d}
 const pinSort=(a,b)=>(a.pinned||Infinity)-(b.pinned||Infinity)||0;
-function coverBtn(p,photos,draw){return btn(p.cover?'✓ 顯示中':'顯示此張',()=>{photos.forEach(x=>x.cover=x===p);app.dirty=true;draw()},'cv')}
+function coverBtn(p,photos,draw){return btn(p.cover?'✓ 封面':'設為封面',()=>{photos.forEach(x=>x.cover=x===p);app.dirty=true;draw()},'cv')}
 function thumb(b,photos,id){const p=photos.find(p=>p.ownerId===id&&p.cover)||photos.find(p=>p.ownerId===id);if(p)b.insertAdjacentHTML('beforeend',`<img class="thumb" src="${esc(p.data)}" alt="">`)}
 function swipe(b,item,store,refresh){const w=document.createElement('div'),a=document.createElement('div');w.className='sw';a.className='acts';
   a.append(btn(item.pinned?'取消置頂':'置頂',async()=>{const n={...item};if(n.pinned)delete n.pinned;else n.pinned=Date.now();await write([store],o=>o(store).put(n));await refresh()}),
