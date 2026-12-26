@@ -272,6 +272,11 @@ body:has(#nav:not([hidden])) .bar{bottom:calc(80px + env(safe-area-inset-bottom)
 .card .thumb{order:0;align-self:flex-start;margin:14px 0 0;-webkit-user-drag:none}
 .card .grip{align-self:flex-start;margin-top:18px}
 .mid{min-height:76px}
+textarea,input:not([type]),input[type=text],input[type=search],input[type=number]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 3l8 8M11 3l-8 8' stroke='%23918a88' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-size:14px!important;background-position:right 12px top 16px!important;padding-right:34px!important}
+.bar button[hidden]{display:none!important}
+[data-f="中文名稱"],[data-p="植株名稱"],input#name,.crow input,dialog input[type],dialog input:not([type]){background-image:none!important;padding-right:14px!important}
+.stabs .stab.on{background:color-mix(in srgb,var(--ink) 9%,transparent)!important;border:0!important;border-radius:10px}.stabs .stab{margin-bottom:4px}
+.sbar{height:3px;margin:-8px 0 8px;border-radius:3px;background:var(--line);overflow:hidden}.sbar i{display:block;height:100%;border-radius:3px;background:color-mix(in srgb,var(--ink) 45%,transparent)}.sbar[hidden]{display:none}
 </style></head><body>
 <header><span id="back"></span><h1 id="title">Verda</h1><button id="help" aria-label="此頁說明"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.700V15M12 19h.01"/></svg></button></header><dialog id="tip"><div></div></dialog><main id="app">載入中…</main><nav id="nav" hidden></nav>
 <script>
@@ -289,7 +294,7 @@ const reopen=()=>req(indexedDB.open('botanical',1)).then(d=>db=d);
 const all=async s=>{try{return await req(db.transaction(s).objectStore(s).getAll())}catch(e){await reopen();return req(db.transaction(s).objectStore(s).getAll())}};
 const write=(stores,fn)=>writeOnce(stores,fn).catch(async e=>{if(!['InvalidStateError','UnknownError'].includes(e?.name))throw e;await reopen();return writeOnce(stores,fn)});
 const writeOnce=(stores,fn)=>new Promise((ok,no)=>{const t=db.transaction(stores,'readwrite');t.oncomplete=ok;t.onabort=()=>no(t.error);try{fn(n=>t.objectStore(n))}catch(e){t.abort();no(e)}});
-const fail=e=>errors.push(String(e&&e.message||e))&&alert('操作沒有完成：'+(e&&(e.name+' '+e.message)||e)+'\n版本 1226-B');
+const fail=e=>errors.push(String(e&&e.message||e))&&alert('操作沒有完成：'+(e&&(e.name+' '+e.message)||e)+'\n版本 1226-C');
 function btn(text,fn,cls){const b=document.createElement('button');b.textContent=text;b.className=cls||'';
   const o={'匯出備份':'<path d="M12 15V3M7 8l5-5 5 5M4 15v6h16v-6"/>','問題診斷':'<path d="M3 12h4l3-8 4 16 3-8h4"/>','全站搜尋':'<circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/>','統計總覽':'<path d="M5 21V11M12 21V3M19 21v-7"/>','植物比較':'<path d="M4 8h15l-4-4M20 16H5l4 4"/>','自訂選項與位置':'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'}[text];
   if(o){b.insertAdjacentHTML('afterbegin',icon(o));b.classList.add('ic')}
@@ -322,28 +327,34 @@ addEventListener('touchstart',e=>{const t=e.touches[0],el=e.target.closest?.('bu
   flingTap=el&&e.touches.length===1&&!e.target.closest('.grip,input,select,textarea')&&Date.now()-lastScroll<90?{el,target:e.target,x:t.clientX,y:t.clientY}:null},{capture:true,passive:true});
 addEventListener('touchcancel',()=>flingTap=null,true);
 addEventListener('touchend',e=>{const f=flingTap,t=e.changedTouches[0];flingTap=null;if(!f||!e.cancelable||Math.hypot(t.clientX-f.x,t.clientY-f.y)>10)return;e.preventDefault();(f.el.matches('.card,.crow')&&!f.target.closest('button')?f.el:f.target.closest('button,summary,label')||f.el).click()},{capture:true,passive:false});
+const CLEARABLE='textarea,input:not([type]),input[type=text],input[type=search],input[type=number]';
+const NONAME='[data-f="中文名稱"],[data-p="植株名稱"],#name,.crow input,dialog input';
+const onX=e=>{const t=e.target;if(!t.matches?.(CLEARABLE)||t.matches(NONAME)||t.disabled||t.readOnly)return null;const r=t.getBoundingClientRect();return e.clientX>r.right-36&&e.clientY<r.top+48?t:null};
+addEventListener('pointerdown',e=>{if(onX(e))e.preventDefault()},true);
+addEventListener('click',e=>{const t=onX(e);if(!t||!t.value)return;e.preventDefault();t.value='';t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}))},true);
 const HELP={propInfo:'植株資料裡的植物會自動出現。點植物設定它適合的繁殖方式。',propSpecies:'點打勾圖示改為禁止圖示，內容會保留。修改會自動儲存。「只看可用」會隱藏禁止的項目。',home:'選擇要使用的功能。備份放在「其他」。',list:'植物品種知識庫，每個品種建立一份。可搜尋、依分類篩選、管理分類。\n\n其他 → 回收區：移除的品種和養護紀錄會先放在這裡，可以按「還原」救回。還有植株使用中的品種不能移除。',edit:'填寫品種資料。「一鍵添加」可貼上「欄位名稱：內容」一次填入。按下方「儲存」才會保存，左上角返回不會儲存。',records:'實際種植的每一株植物，依品種分組。可以不指定品種。',plant:'填寫這一株的資料，可選擇所屬植株資料並查看。按「儲存」才會保存。',journal:'集中查看養護紀錄，可依類型篩選或搜尋。\n\n其他 → 回收區：移除的品種和養護紀錄會先放在這裡，可以按「還原」救回。',log:'記錄澆水、施肥等事件，一筆可勾選多株植物。',props:'每一批扦插、播種、分株等是一個繁殖項目。',propEdit:'填寫批次資料。數量決定子代株數，之後只能增加。',propView:'更新每株子代的進度、新增過程紀錄。「已穩定」的子代可以轉入植株記錄。',cats:'鉛筆改名，＋新增子分類。長按三條線 0.5 秒後拖曳排序，左滑可刪除。刪除後裡面的植物會移到上一層。',trash:'回收區用來暫放移除的品種和養護紀錄，避免誤刪。按「還原」就會回到原本的位置。',other:'匯出備份可保存資料。匯入備份會覆蓋目前所有資料。'};
 let page='home';
 function title(t,k){page=k;document.body.dataset.page=k;app.dirty=false;app.onchange=app.oninput=null;drawNav();document.getElementById('app').className=k==='home'?'bubbles':'';document.getElementById('title').textContent=t;document.getElementById('back').replaceChildren()}
 const tip=document.getElementById('tip');
 document.getElementById('help').onclick=()=>{tip.firstElementChild.textContent=HELP[page];if(['list','journal','trash'].includes(page)){const m=document.createElement('small');m.textContent=NOTE;tip.firstElementChild.append(m)}tip.showModal()};
 tip.onclick=e=>{if(e.target===tip)tip.close()};
-async function other(){title('其他','other');app.innerHTML='';queueMicrotask(()=>app.insertAdjacentHTML('beforeend','<p><small>版本 1226-B</small></p>'));const two=row(...backupButtons());two.classList.add('backup');app.append(two,row(btn('回收區',trash)),row(btn('自訂選項與位置',options_)),row(btn('全站搜尋',search),btn('統計總覽',stats),btn('植物比較',compare)),row(btn('問題診斷',diagnose)),bar(btn('返回主頁',home)))}
+async function other(){title('其他','other');app.innerHTML='';queueMicrotask(()=>app.insertAdjacentHTML('beforeend','<p><small>版本 1226-C</small></p>'));const two=row(...backupButtons());two.classList.add('backup');app.append(two,row(btn('回收區',trash)),row(btn('自訂選項與位置',options_)),row(btn('全站搜尋',search),btn('統計總覽',stats),btn('植物比較',compare)),row(btn('問題診斷',diagnose)),bar(btn('返回主頁',home)))}
 function row(...x){const d=document.createElement('div');d.className='row';d.append(...x);return d}
 
 const NAMES=Object.values(GROUPS).flat();
 const SAMPLE='輸入內容範例\n中文名稱：桂花\n學名：Osmanthus fragrans\n別名：木犀、巖桂\n以此類推';
 function quick(){
   const d=document.createElement('div'),t=document.createElement('textarea');t.rows=7;t.placeholder=SAMPLE;d.hidden=true;
-  d.append(t,row(btn('填入欄位',()=>{const got={},bad=[];let k;
+  d.append(t);const show=v=>{d.hidden=!v;const bar=app.querySelector('.savebar');if(!bar)return;fill.remove();bar.firstElementChild.hidden=v;if(v)bar.append(fill)};
+  const fill=btn('輸入',()=>{const got={},bad=[];let k;
     for(const line of t.value.split('\n')){const m=line.match(/^\s*([^：:]+?)\s*[：:](.*)$/);
       if(m){k=NAMES.includes(m[1])?m[1]:null;if(k)got[k]=m[2].trim();else bad.push(m[1])}else if(k&&line.trim())got[k]=(got[k]?got[k]+'\n':'')+line.trim()}
     let n=0;for(const [f,v] of Object.entries(got))if(v){const x=app.querySelector(`[data-f="${f}"]`);x.value=v;x.rows=v.split('\n').length;n++}
     if(n)app.dirty=true;
-    if(bad.length)alert('無法辨識的欄位：'+bad.join('、'))},'main')));
+    if(bad.length)alert('無法辨識的欄位：'+bad.join('、'));show(false)},'main');
   const wrap=document.createElement('div');
-  wrap.append(row(btn('一鍵添加',()=>{d.hidden=!d.hidden},'main'),btn('複製空白格式',async()=>{const x=NAMES.map(n=>n+'：').join('\n');
-    try{await navigator.clipboard.writeText(x);alert('已複製空白格式')}catch(e){d.hidden=false;t.value=x;t.select();alert('無法自動複製，請長按輸入框手動複製')}})),d);
+  wrap.append(row(btn('一鍵添加',()=>show(d.hidden),'main'),btn('複製空白格式',async()=>{const x=NAMES.map(n=>n+'：').join('\n');
+    try{await navigator.clipboard.writeText(x);alert('已複製空白格式')}catch(e){show(true);t.value=x;t.select();alert('無法自動複製，請長按輸入框手動複製')}})),d);
   return wrap;
 }
 
@@ -638,8 +649,11 @@ function catPicker(c,sel,change,F=listFilter){const multi=!!sel,el=document.crea
         if(!multi){if(has)path.push(x.id);pick(x.id)}
         else{if(has){if(on&&open)under(x.id).forEach(i=>sel.delete(i));else{path.push(x.id);if(!on)sel.add(x.id)}}else if(sel.has(x.id))sel.delete(x.id);else{for(let y=c.find(v=>v.id===x.parentId);y;y=c.find(v=>v.id===y.parentId))sel.delete(y.id);sel.add(x.id)}change(x.id)}
         draw()}))});
-      if(depth)r.append(mk(cls,'其他',multi?sel.has(p):cur==='o:'+p,()=>{path=path.slice(0,depth);pick(multi?p:'o:'+p);draw()}));el.append(r)})};
+      if(depth)r.append(mk(cls,'其他',multi?sel.has(p):cur==='o:'+p,()=>{path=path.slice(0,depth);pick(multi?p:'o:'+p);draw()}));el.append(r);if(depth)scrollBar(el,r,depth)})};
   draw();return el}
+function scrollBar(el,r,d){const bar=document.createElement('div'),th=document.createElement('i');bar.className='sbar';bar.hidden=true;bar.append(th);el.append(bar);el.sx=el.sx||{};
+  const upd=()=>{const over=r.scrollWidth>r.clientWidth+1;bar.hidden=!over;if(over){th.style.width=r.clientWidth/r.scrollWidth*100+'%';th.style.marginLeft=r.scrollLeft/r.scrollWidth*100+'%'}};
+  r.onscroll=()=>{el.sx[d]=r.scrollLeft;upd()};new ResizeObserver(()=>{r.scrollLeft=el.sx[d]||0;upd()}).observe(r)}
 function makeSwipe(w,r,a,W){let x0=null,y0,base=0,mode=0,off=0,block=0,pid;
   const set=(v,anim)=>{off=v;const p=Math.min(1,Math.max(0,-v/W));r.style.transition=anim?'transform .32s cubic-bezier(.2,.85,.3,1)':'none';r.style.transform=v?`translateX(${v}px)`:'';a.style.opacity=p;a.style.pointerEvents=p>.9?'auto':'none';a.style.visibility=p?'visible':'hidden';[...a.children].forEach(c=>c.style.transform=`scale(${.15+.85*p})`);w.classList.toggle('sopen',p>.9)};
   const rb=o=>58*(1-Math.exp(-o/72));w.style.setProperty('--w',W+'px');w.close=()=>set(0,true);set(0);
