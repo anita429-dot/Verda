@@ -323,10 +323,13 @@ new MutationObserver(()=>document.querySelectorAll('#app input').forEach(i=>{if(
 async function renameTemp(){const l=(await all('species')).filter(x=>x.fields['最低耐受溫度']!==undefined);if(l.length)await write(['species'],o=>l.forEach(x=>{const f={...x.fields};f['最低-最高耐受溫度']=f['最低-最高耐受溫度']||f['最低耐受溫度'];delete f['最低耐受溫度'];o('species').put({...x,fields:f})}))}
 let lastScroll=0,flingTap=null;
 addEventListener('scroll',()=>lastScroll=Date.now(),{capture:true,passive:true});
-addEventListener('touchstart',e=>{const t=e.touches[0],el=e.target.closest?.('button,summary,label,.card,.crow');
-  flingTap=el&&e.touches.length===1&&!e.target.closest('.grip,input,select,textarea')&&Date.now()-lastScroll<90?{el,target:e.target,x:t.clientX,y:t.clientY}:null},{capture:true,passive:true});
+addEventListener('touchstart',e=>{const t=e.touches[0],el=e.target.closest?.('button,summary,label,.card,.crow,input,textarea');
+  flingTap=el&&e.touches.length===1&&!e.target.closest('.grip,select,input[type=date],input[type=datetime-local],input[type=range],input[type=file]')&&Date.now()-lastScroll<300?{el,target:e.target,x:t.clientX,y:t.clientY}:null},{capture:true,passive:true});
 addEventListener('touchcancel',()=>flingTap=null,true);
-addEventListener('touchend',e=>{const f=flingTap,t=e.changedTouches[0];flingTap=null;if(!f||!e.cancelable||Math.hypot(t.clientX-f.x,t.clientY-f.y)>10)return;e.preventDefault();(f.el.matches('.card,.crow')&&!f.target.closest('button')?f.el:f.target.closest('button,summary,label')||f.el).click()},{capture:true,passive:false});
+addEventListener('touchend',e=>{const f=flingTap,t=e.changedTouches[0];flingTap=null;if(!f||Math.hypot(t.clientX-f.x,t.clientY-f.y)>10)return;if(e.cancelable)e.preventDefault();
+  if(f.target.matches('input:not([type=checkbox]),textarea')){f.target.focus();return}
+  eatClick=Date.now()+500;(f.el.matches('.card,.crow')&&!f.target.closest('button')?f.el:f.target.closest('button,summary,label,input')||f.el).click()},{capture:true,passive:false});
+let eatClick=0;addEventListener('click',e=>{if(e.isTrusted&&Date.now()<eatClick){e.stopImmediatePropagation();e.preventDefault()}},true);
 const CLEARABLE='textarea,input:not([type]),input[type=text],input[type=search],input[type=number]';
 const NONAME='[data-f="中文名稱"],[data-p="植株名稱"],#name,.crow input,dialog input';
 const onX=e=>{const t=e.target;if(!t.matches?.(CLEARABLE)||t.matches(NONAME)||t.disabled||t.readOnly)return null;const r=t.getBoundingClientRect();return e.clientX>r.right-36&&e.clientY<r.top+48?t:null};
@@ -338,7 +341,7 @@ function title(t,k){page=k;document.body.dataset.page=k;app.dirty=false;app.onch
 const tip=document.getElementById('tip');
 document.getElementById('help').onclick=()=>{tip.firstElementChild.textContent=HELP[page];if(['list','journal','trash'].includes(page)){const m=document.createElement('small');m.textContent=NOTE;tip.firstElementChild.append(m)}tip.showModal()};
 tip.onclick=e=>{if(e.target===tip)tip.close()};
-async function other(){title('其他','other');app.innerHTML='';queueMicrotask(()=>app.insertAdjacentHTML('beforeend','<p><small>版本 1226-C</small></p>'));const two=row(...backupButtons());two.classList.add('backup');app.append(two,row(btn('回收區',trash)),row(btn('自訂選項與位置',options_)),row(btn('全站搜尋',search),btn('統計總覽',stats),btn('植物比較',compare)),row(btn('問題診斷',diagnose)),bar(btn('返回主頁',home)))}
+async function other(){title('其他','other');app.innerHTML='';queueMicrotask(()=>app.insertAdjacentHTML('beforeend','<p><small>版本 1226-D</small></p>'));const two=row(...backupButtons());two.classList.add('backup');app.append(two,row(btn('回收區',trash)),row(btn('自訂選項與位置',options_)),row(btn('全站搜尋',search),btn('統計總覽',stats),btn('植物比較',compare)),row(btn('問題診斷',diagnose)),bar(btn('返回主頁',home)))}
 function row(...x){const d=document.createElement('div');d.className='row';d.append(...x);return d}
 
 const NAMES=Object.values(GROUPS).flat();
