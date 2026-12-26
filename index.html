@@ -341,7 +341,7 @@ function title(t,k){page=k;document.body.dataset.page=k;app.dirty=false;app.onch
 const tip=document.getElementById('tip');
 document.getElementById('help').onclick=()=>{tip.firstElementChild.textContent=HELP[page];if(['list','journal','trash'].includes(page)){const m=document.createElement('small');m.textContent=NOTE;tip.firstElementChild.append(m)}tip.showModal()};
 tip.onclick=e=>{if(e.target===tip)tip.close()};
-async function other(){title('其他','other');app.innerHTML='';queueMicrotask(()=>app.insertAdjacentHTML('beforeend','<p><small>版本 1226-D</small></p>'));const two=row(...backupButtons());two.classList.add('backup');app.append(two,row(btn('回收區',trash)),row(btn('自訂選項與位置',options_)),row(btn('全站搜尋',search),btn('統計總覽',stats),btn('植物比較',compare)),row(btn('問題診斷',diagnose)),bar(btn('返回主頁',home)))}
+async function other(){title('其他','other');app.innerHTML='';queueMicrotask(()=>app.insertAdjacentHTML('beforeend','<p><small>版本 1226-E</small></p>'));const two=row(...backupButtons());two.classList.add('backup');app.append(two,row(btn('回收區',trash)),row(btn('自訂選項與位置',options_)),row(btn('全站搜尋',search),btn('統計總覽',stats),btn('植物比較',compare)),row(btn('問題診斷',diagnose)),bar(btn('返回主頁',home)))}
 function row(...x){const d=document.createElement('div');d.className='row';d.append(...x);return d}
 
 const NAMES=Object.values(GROUPS).flat();
@@ -354,7 +354,7 @@ function quick(){
       if(m){k=NAMES.includes(m[1])?m[1]:null;if(k)got[k]=m[2].trim();else bad.push(m[1])}else if(k&&line.trim())got[k]=(got[k]?got[k]+'\n':'')+line.trim()}
     let n=0;for(const [f,v] of Object.entries(got))if(v){const x=app.querySelector(`[data-f="${f}"]`);x.value=v;x.rows=v.split('\n').length;n++}
     if(n)app.dirty=true;
-    if(bad.length)alert('無法辨識的欄位：'+bad.join('、'));show(false)},'main');
+    if(bad.length)alert('無法辨識的欄位：'+bad.join('、'));show(false);document.activeElement?.blur();const top=()=>scrollTo(0,0);top();requestAnimationFrame(top);setTimeout(top,350)},'main');
   const wrap=document.createElement('div');
   wrap.append(row(btn('一鍵添加',()=>show(d.hidden),'main'),btn('複製空白格式',async()=>{const x=NAMES.map(n=>n+'：').join('\n');
     try{await navigator.clipboard.writeText(x);alert('已複製空白格式')}catch(e){show(true);t.value=x;t.select();alert('無法自動複製，請長按輸入框手動複製')}})),d);
