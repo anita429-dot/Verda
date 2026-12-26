@@ -266,6 +266,12 @@ body:has(#nav:not([hidden])) .bar{bottom:calc(80px + env(safe-area-inset-bottom)
 @supports not (overflow:clip){html,body{overflow-x:hidden}}
 @supports not selector(:has(*)){body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}.bar{bottom:calc(80px + env(safe-area-inset-bottom))!important}}
 .field{margin:10px 0}.pair{display:flex;gap:8px}.pair select:first-child{flex:0 0 36%;min-width:0}.pair select:last-child{flex:1;min-width:0;width:auto}
+.card{padding:8px 6px!important}
+.card .star{position:absolute;left:4px;top:4px;width:26px;height:26px;font-size:15px}
+.lc{width:24px;padding-top:28px}.lc .tri{width:24px}
+.card .thumb{order:0;align-self:flex-start;margin:14px 0 0;-webkit-user-drag:none}
+.card .grip{align-self:flex-start;margin-top:18px}
+.mid{min-height:76px}
 </style></head><body>
 <header><span id="back"></span><h1 id="title">Verda</h1><button id="help" aria-label="此頁說明"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.700V15M12 19h.01"/></svg></button></header><dialog id="tip"><div></div></dialog><main id="app">載入中…</main><nav id="nav" hidden></nav>
 <script>
@@ -283,7 +289,7 @@ const reopen=()=>req(indexedDB.open('botanical',1)).then(d=>db=d);
 const all=async s=>{try{return await req(db.transaction(s).objectStore(s).getAll())}catch(e){await reopen();return req(db.transaction(s).objectStore(s).getAll())}};
 const write=(stores,fn)=>writeOnce(stores,fn).catch(async e=>{if(!['InvalidStateError','UnknownError'].includes(e?.name))throw e;await reopen();return writeOnce(stores,fn)});
 const writeOnce=(stores,fn)=>new Promise((ok,no)=>{const t=db.transaction(stores,'readwrite');t.oncomplete=ok;t.onabort=()=>no(t.error);try{fn(n=>t.objectStore(n))}catch(e){t.abort();no(e)}});
-const fail=e=>errors.push(String(e&&e.message||e))&&alert('操作沒有完成：'+(e&&(e.name+' '+e.message)||e)+'\n版本 1225-F');
+const fail=e=>errors.push(String(e&&e.message||e))&&alert('操作沒有完成：'+(e&&(e.name+' '+e.message)||e)+'\n版本 1226-B');
 function btn(text,fn,cls){const b=document.createElement('button');b.textContent=text;b.className=cls||'';
   const o={'匯出備份':'<path d="M12 15V3M7 8l5-5 5 5M4 15v6h16v-6"/>','問題診斷':'<path d="M3 12h4l3-8 4 16 3-8h4"/>','全站搜尋':'<circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/>','統計總覽':'<path d="M5 21V11M12 21V3M19 21v-7"/>','植物比較':'<path d="M4 8h15l-4-4M20 16H5l4 4"/>','自訂選項與位置':'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'}[text];
   if(o){b.insertAdjacentHTML('afterbegin',icon(o));b.classList.add('ic')}
@@ -322,7 +328,7 @@ function title(t,k){page=k;document.body.dataset.page=k;app.dirty=false;app.onch
 const tip=document.getElementById('tip');
 document.getElementById('help').onclick=()=>{tip.firstElementChild.textContent=HELP[page];if(['list','journal','trash'].includes(page)){const m=document.createElement('small');m.textContent=NOTE;tip.firstElementChild.append(m)}tip.showModal()};
 tip.onclick=e=>{if(e.target===tip)tip.close()};
-async function other(){title('其他','other');app.innerHTML='';queueMicrotask(()=>app.insertAdjacentHTML('beforeend','<p><small>版本 1225-F</small></p>'));const two=row(...backupButtons());two.classList.add('backup');app.append(two,row(btn('回收區',trash)),row(btn('自訂選項與位置',options_)),row(btn('全站搜尋',search),btn('統計總覽',stats),btn('植物比較',compare)),row(btn('問題診斷',diagnose)),bar(btn('返回主頁',home)))}
+async function other(){title('其他','other');app.innerHTML='';queueMicrotask(()=>app.insertAdjacentHTML('beforeend','<p><small>版本 1226-B</small></p>'));const two=row(...backupButtons());two.classList.add('backup');app.append(two,row(btn('回收區',trash)),row(btn('自訂選項與位置',options_)),row(btn('全站搜尋',search),btn('統計總覽',stats),btn('植物比較',compare)),row(btn('問題診斷',diagnose)),bar(btn('返回主頁',home)))}
 function row(...x){const d=document.createElement('div');d.className='row';d.append(...x);return d}
 
 const NAMES=Object.values(GROUPS).flat();
@@ -360,12 +366,12 @@ async function cats(){
     makeSwipe(w,r,del,66);
     del.onclick=async()=>{try{if(!await ask(`確定要刪除「${x.name}」嗎？\n裡面的植物和子分類會移到上一層。`))return;const sp=await all('species');
       await write(['categories','species'],o=>{c.filter(y=>y.parentId===x.id).forEach(y=>o('categories').put({...y,parentId:x.parentId}));sp.filter(p=>catsOf(p).includes(x.id)).forEach(p=>o('species').put({...p,categoryId:null,categoryIds:[...new Set(catsOf(p).map(i=>i===x.id?x.parentId:i).filter(Boolean))]}));o('categories').delete(x.id)});await cats()}catch(e){fail(e)}};
-    let timer,drag=false,gy;
+    let timer,drag=false,gy,gx;
     const end=()=>{clearTimeout(timer);gy=null;drag=false;w.classList.remove('dragging');w.style.transform=''};
     grip.oncontextmenu=e=>e.preventDefault();
-    grip.onpointerdown=e=>{gy=e.clientY;grip.setPointerCapture(e.pointerId);timer=setTimeout(()=>{drag=true;w.classList.add('dragging')},500)};
-    grip.onpointermove=e=>{if(gy==null)return;if(drag)w.style.transform=`translateY(${e.clientY-gy}px)`;else if(Math.abs(e.clientY-gy)>10)clearTimeout(timer)};
-    grip.onpointercancel=end;
+    grip.onpointerdown=e=>{gy=e.clientY;gx=e.clientX;grip.setPointerCapture(e.pointerId);timer=setTimeout(()=>{drag=true;w.classList.add('dragging')},500)};
+    grip.onpointermove=e=>{if(gy==null)return;if(drag)w.style.transform=`translateY(${e.clientY-gy}px)`;else if(Math.abs(e.clientY-gy)>10||Math.abs(e.clientX-gx)>8)clearTimeout(timer)};
+    grip.onpointercancel=end;grip.onlostpointercapture=()=>{if(!drag)end()};
     grip.onpointerup=async e=>{const moved=drag,y=e.clientY;end();if(!moved)return;
       const kin=rows.filter(k=>k.parentId===x.parentId&&k.id!==x.id);
       const at=kin.filter(k=>{const b=app.querySelector(`.cat[data-id="${k.id}"]`).getBoundingClientRect();return y>b.top+b.height/2}).length;
@@ -418,7 +424,7 @@ async function records(){
   const fl=filterRow('搜尋植株名稱、編號','全部植株資料',sp),{q,sf}=fl,box=document.createElement('div');box.style.gridColumn='1/-1';const c=await all('categories');if(p.length)app.append(fl.el,catPicker(usedCats(c,sp.filter(v=>p.some(x=>x.speciesId===v.id))),null,v=>{recFilter.value=v;draw()},recFilter),box);
   const draw=()=>{box.innerHTML='';const k=q.value.trim().toLowerCase();[...sp,{id:null,fields:{'中文名稱':'未指定品種'}}].forEach(g=>{const mine=p.filter(x=>(x.speciesId||null)===g.id&&inCat(c,g.id?g:null,recFilter.value)&&(!sf.value||(sf.value==='none'?!x.speciesId:x.speciesId===sf.value))&&`${g.fields['中文名稱']} ${x.fields['植株名稱']||''} #${x.number}`.toLowerCase().includes(k)).sort((a,b)=>pinSort(a,b)||a.number-b.number);if(!mine.length)return;
     const d=document.createElement('details');d.innerHTML=`<summary>${esc(g.fields['中文名稱'])}（${mine.length} 株）</summary>`;
-    mine.forEach(x=>{const b=btn(`#${x.number} ${x.fields['植株名稱']||''}　${x.fields['目前狀態']}\n${lastText(logs,x.id)}`,()=>plant(x,sp,p),'item');b.style.whiteSpace='pre-line';thumb(b,ph,x.id);d.append(swipe(b,x,'plants',records,spInfo(sp.find(v=>v.id===x.speciesId))))});box.append(d)});if(!box.children.length&&p.length)box.textContent='找不到符合的植株';if(q.value)box.querySelectorAll('details').forEach(d=>d.open=true)};
+    mine.forEach(x=>{const b=btn(`#${x.number} ${x.fields['植株名稱']||''}\n${x.fields['目前狀態']}\n${lastText(logs,x.id)}`,()=>plant(x,sp,p),'item');b.style.whiteSpace='pre-line';thumb(b,ph,x.id);d.append(swipe(b,x,'plants',records,spInfo(sp.find(v=>v.id===x.speciesId))))});box.append(d)});if(!box.children.length&&p.length)box.textContent='找不到符合的植株';if(q.value)box.querySelectorAll('details').forEach(d=>d.open=true)};
   q.oninput=sf.onchange=draw;draw();app.append(bar(btn('返回主頁',home),btn('新增植株',()=>plant(null,sp,p),'main')));
 }
 function catSelect(sel,sp,c){const label=sel.closest('label'),box=document.createElement('div'),line=document.createElement('div'),f=document.createElement('select');
@@ -441,7 +447,7 @@ function plant(x,sp,p){
   const sel=app.querySelector('#sp'),view=btn('查看植株資料',()=>show(sp.find(s=>s.id===sel.value)));
   app.querySelector('#view').append(view);all('categories').then(c=>catSelect(sel,sp,c)).catch(fail);view.hidden=!sel.value;sel.onchange=()=>view.hidden=!sel.value;
   app.append(bar(btn('返回（不儲存）',records),btn('儲存',async()=>{app.querySelectorAll('[data-p]').forEach(i=>x.fields[i.dataset.p]=i.value);
-    const id=sel.value||null;if(!old||id!==(old.speciesId||null))x.number=Math.max(0,...p.filter(y=>(y.speciesId||null)===id).map(y=>y.number))+1;
+    const id=sel.value||null;if(!old||id!==(old.speciesId||null))x.number=Math.max(0,...[...p,...(await all('trash')).flatMap(t=>[...(t.type==='plants'?[t.data]:[]),...(t.related||[]).filter(r=>r.store==='plants').map(r=>r.data)])].filter(y=>(y.speciesId||null)===id).map(y=>y.number))+1;
     x.speciesId=id;x.tags=readTags();const place=x.fields['種植位置']||'';const dup=await dupCheck('plants',x,v=>v.fields['植株名稱'],(v,n)=>v.fields['植株名稱']=n);if(!dup.ok)return;await moveToTrash('plants',dup.old);await write(['plants','photos','location_history'],o=>{if(old&&place!==oldPlace)o('location_history').put({id:uid(),plantId:x.id,from:oldPlace,to:place,date:today()});o('plants').put(x);pics.save(o)});await records()},'main')));scrollTo(0,0);
 }
 async function show(s){
@@ -628,14 +634,17 @@ function catPicker(c,sel,change,F=listFilter){const multi=!!sel,el=document.crea
         [['','全部'],['none','未分類']].forEach(([v,t])=>r.append(mk(cls,t,cur===v,()=>{path=[];pick(v);draw()})))}
       if(chipsShut&&!multi)return;
       kids(p).forEach(x=>{const on=multi?under(x.id).some(i=>sel.has(i)):cur===x.id||path[depth]===x.id;
-        r.append(mk(cls,x.name,on,()=>{path=path.slice(0,depth);if(kids(x.id).length){path.push(x.id);if(!multi)pick(x.id)}else pick(x.id);draw()}))});
+        r.append(mk(cls,x.name,on,()=>{const open=path[depth]===x.id,has=kids(x.id).length;path=path.slice(0,depth);
+        if(!multi){if(has)path.push(x.id);pick(x.id)}
+        else{if(has){if(on&&open)under(x.id).forEach(i=>sel.delete(i));else{path.push(x.id);if(!on)sel.add(x.id)}}else if(sel.has(x.id))sel.delete(x.id);else{for(let y=c.find(v=>v.id===x.parentId);y;y=c.find(v=>v.id===y.parentId))sel.delete(y.id);sel.add(x.id)}change(x.id)}
+        draw()}))});
       if(depth)r.append(mk(cls,'其他',multi?sel.has(p):cur==='o:'+p,()=>{path=path.slice(0,depth);pick(multi?p:'o:'+p);draw()}));el.append(r)})};
   draw();return el}
 function makeSwipe(w,r,a,W){let x0=null,y0,base=0,mode=0,off=0,block=0,pid;
   const set=(v,anim)=>{off=v;const p=Math.min(1,Math.max(0,-v/W));r.style.transition=anim?'transform .32s cubic-bezier(.2,.85,.3,1)':'none';r.style.transform=v?`translateX(${v}px)`:'';a.style.opacity=p;a.style.pointerEvents=p>.9?'auto':'none';a.style.visibility=p?'visible':'hidden';[...a.children].forEach(c=>c.style.transform=`scale(${.15+.85*p})`);w.classList.toggle('sopen',p>.9)};
   const rb=o=>58*(1-Math.exp(-o/72));w.style.setProperty('--w',W+'px');w.close=()=>set(0,true);set(0);
-  r.addEventListener('pointerdown',e=>{document.querySelectorAll('.sopen').forEach(o=>o!==w&&o.close());if(e.target.closest('input,.grip,.pen,.sub,.star,.fold'))return;x0=e.clientX;y0=e.clientY;base=w.classList.contains('sopen')?-W:0;mode=0;pid=e.pointerId});
-  r.addEventListener('pointermove',e=>{if(x0===null||e.pointerId!==pid)return;const dx=e.clientX-x0,dy=e.clientY-y0;if(!mode){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.2){mode=1;try{r.setPointerCapture(pid)}catch(_){}}else{if(Math.abs(dy)>8)x0=null;return}}
+  r.addEventListener('pointerdown',e=>{document.querySelectorAll('.sopen').forEach(o=>o!==w&&o.close());if(e.target.closest('input'))return;x0=e.clientX;y0=e.clientY;base=w.classList.contains('sopen')?-W:0;mode=0;pid=e.pointerId});
+  r.addEventListener('pointermove',e=>{if(x0===null||e.pointerId!==pid)return;if(w.classList.contains('dragging')){x0=null;return}const dx=e.clientX-x0,dy=e.clientY-y0;if(!mode){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.2){mode=1;try{r.setPointerCapture(pid)}catch(_){}}else{if(Math.abs(dy)>8)x0=null;return}}
     let v=base+dx;if(v<-W)v=-W-rb(-W-v);else if(v>0)v=rb(v);set(v,false)});
   const end=()=>{if(x0===null)return;x0=null;if(mode!==1)return;block=Date.now()+350;set(off<(base?-W*.6:-W*.4)?-W:0,true)};
   r.addEventListener('pointerup',end);r.addEventListener('pointercancel',end);
@@ -646,11 +655,11 @@ async function dupCheck(store,item,get,set){const name=get(item);if(!name)return
   const c=await choose(`已經有「${name}」了。\n取代會把舊的移到回收區。`);if(c==='cancel')return{ok:false};
   if(c==='keep'){let n=1;while(list.some(x=>x.id!==item.id&&get(x)===`${name}（${n}）`))n++;set(item,`${name}（${n}）`);return{ok:true,old:[]}}return{ok:true,old}}
 const toTrash=(o,store,old)=>old.forEach(x=>{o('trash').put({id:x.id,type:store,deletedAt:new Date().toISOString(),data:x});o(store).delete(x.id)});
-const spInfo=s=>[['光照','適合光照環境'],['耐陰','耐陰程度'],['耐曬','耐曬程度'],['澆水','澆水需求'],['溫度','最低-最高耐受溫度'],['通風','通風需求']].map(([t,f])=>`${t}．${s?.fields[f]||''}`).join('\n');
+const spInfo=s=>[['日照','日照需求'],['耐陰','耐陰程度'],['耐曬','耐曬程度'],['澆水','澆水需求'],['溫度','最低-最高耐受溫度'],['通風','通風需求']].map(([t,f])=>`${t}．${s?.fields[f]||''}`).join('\n');
 const timeOf=v=>v.t??[['m','月'],['w','星期'],['d','日']].filter(([k])=>v[k]).map(([k,u])=>v[k]+u).join('');
 const shownInfo=s=>PM.flatMap(([g,l])=>l.map(n=>[n,s.prop?.methods?.[g+'/'+n]])).filter(([n,v])=>v?.show).map(([n,v])=>[n,v.fit,timeOf(v)].filter(Boolean).join('．')).join('\n')||'尚未選擇要顯示的繁殖方式';
 function recInfo(r,s){const e=PM.flatMap(([g,l])=>l.map(n=>[n,s?.prop?.methods?.[g+'/'+n]])).find(([n])=>n===r.method)?.[1]||{};
-  return [[r.method,e.fit,timeOf(e)].filter(Boolean).join('．'),...[['光照','光照環境'],['溫度','溫度'],['濕度','濕度'],['澆水','澆水方式']].map(([t,f])=>`${t}．${r.fields[f]||''}`)].join('\n')}
+  return [[r.method,e.fit,timeOf(e)].filter(Boolean).join('．'),'日照．'+(s?.fields['日照需求']||''),...[['溫度','溫度'],['濕度','濕度'],['澆水','澆水方式']].map(([t,f])=>`${t}．${r.fields[f]||''}`)].join('\n')}
 async function relatedOf(store,item){const rel=[];if(!['species','plants','propagation'].includes(store))return rel;
   const plants=store==='species'?(await all('plants')).filter(x=>x.speciesId===item.id):[],props_=store==='species'?(await all('propagation')).filter(x=>x.speciesId===item.id):[];
   plants.forEach(data=>rel.push({store:'plants',data}));props_.forEach(data=>rel.push({store:'propagation',data}));
@@ -686,15 +695,17 @@ function swipe(b,item,store,refresh,info,noDel){const w=document.createElement('
   const left=document.createElement('div');left.className='lc';left.append(star,tri);
   const mid=document.createElement('div');mid.className='mid';const head=document.createElement('div');head.className='head';head.append(Object.assign(document.createElement('span'),{textContent:name}),pen);
   const small=Object.assign(document.createElement('div'),{className:'sub',textContent:sub.join('\n').trim()}),more=Object.assign(document.createElement('div'),{className:'info',textContent:info,hidden:true});mid.append(head,small,more);
-  row.append(left,mid);if(pic)row.append(pic);row.append(grip);
+  row.append(left,mid);if(pic){pic.draggable=false;row.append(pic)}row.append(grip);
   const toggle=()=>{more.hidden=!more.hidden;tri.textContent=more.hidden?'▲':'▼'};tri.onclick=toggle;row.onclick=e=>{if(!e.target.closest('button'))toggle()};
   w.append(a,row);if(!noDel)makeSwipe(w,row,a,66);
-  let timer,drag=false,y0=null;const end=()=>{clearTimeout(timer);y0=null;drag=false;w.classList.remove('dragging');w.style.transform=''};
-  grip.oncontextmenu=e=>e.preventDefault();grip.onpointerdown=e=>{y0=e.clientY;grip.setPointerCapture(e.pointerId);timer=setTimeout(()=>{drag=true;w.classList.add('dragging')},500)};
-  grip.onpointermove=e=>{if(y0==null)return;if(drag)w.style.transform=`translateY(${e.clientY-y0}px)`;else if(Math.abs(e.clientY-y0)>10)clearTimeout(timer)};
-  grip.onpointercancel=end;grip.onpointerup=async e=>{const moved=drag,y=e.clientY;end();if(!moved)return;const others=[...w.parentNode.children].filter(x=>x!==w&&x.item);
+  let timer,drag=false,y0=null,gx=0;const end=()=>{clearTimeout(timer);y0=null;drag=false;w.classList.remove('dragging');w.style.transform=''};
+  grip.oncontextmenu=e=>e.preventDefault();grip.onpointerdown=e=>{y0=e.clientY;gx=e.clientX;grip.setPointerCapture(e.pointerId);timer=setTimeout(()=>{drag=true;w.classList.add('dragging')},500)};
+  grip.onpointermove=e=>{if(y0==null)return;if(drag)w.style.transform=`translateY(${e.clientY-y0}px)`;else if(Math.abs(e.clientY-y0)>10||Math.abs(e.clientX-gx)>8)clearTimeout(timer)};
+  grip.onpointercancel=end;grip.onlostpointercapture=()=>{if(!drag)end()};grip.onpointerup=async e=>{const moved=drag,y=e.clientY;end();if(!moved)return;const others=[...w.parentNode.children].filter(x=>x!==w&&x.item);
     const at=others.filter(x=>{const r=x.getBoundingClientRect();return y>r.top+r.height/2}).length,order=others.map(x=>x.item);order.splice(at,0,item);
-    try{const cur=await all(store);await write([store],o=>order.forEach((it,n)=>{const c={...cur.find(z=>z.id===it.id),order:n};delete c.pinned;o(store).put(c)}));await refresh()}catch(err){fail(err)}};
+    try{const full=(await all(store)).sort(pinSort),me=full.find(z=>z.id===item.id),rest=full.filter(z=>z.id!==item.id);
+      const before=others[at],after=others[at-1],i=before?rest.findIndex(z=>z.id===before.item.id):after?rest.findIndex(z=>z.id===after.item.id)+1:rest.length;rest.splice(i,0,me);
+      await write([store],o=>rest.forEach((it,n)=>{const c={...it,order:n};delete c.pinned;o(store).put(c)}));await refresh()}catch(err){fail(err)}};
   return w}
 async function diagnose(){title('問題診斷','other');app.innerHTML='';const out=[`時間：${new Date().toLocaleString()}`,`裝置：${navigator.userAgent}`,`網路：${navigator.onLine?'已連線':'離線'}`];
   try{const d={};for(const s of STORES)d[s]=await all(s);out.push('資料庫：可讀取',...['species','plants','propagation','care_logs','photos','trash'].map(s=>`${s}：${d[s].length}`));
@@ -736,7 +747,7 @@ async function loadOpts(){(await all('settings')).forEach(x=>{const l=OPTS[x.id]
 async function options_(){title('自訂選項與位置','other');const set=await all('settings'),loc=await all('locations');
   const val=id=>(set.find(x=>x.id===id)?.list||[]).join('\n');
   app.innerHTML=`<label>自訂植株狀態（一行一個）<textarea id="os" rows="3">${esc(val('status'))}</textarea></label><label>自訂繁殖方式（一行一個）<textarea id="om" rows="3">${esc(val('method'))}</textarea></label><label>種植位置（一行一個，例如：庭院／草莓區）<textarea id="ol" rows="6">${esc(loc.map(x=>x.name).join('\n'))}</textarea></label>`;
-  const lines=i=>[...new Set(app.querySelector(i).value.split('\n').map(v=>v.trim()).filter(Boolean))];
+  const lines=i=>[...new Set(app.querySelector(i).value.split('\n').map(v=>v.replace(/[<>]/g,'').trim()).filter(Boolean))];
   app.append(bar(btn('返回',other),btn('儲存',async()=>{const s=lines('#os'),m=lines('#om');
     for(const [l,old,now] of [[OPTS.status,set.find(x=>x.id==='status')?.list,s],[OPTS.method,set.find(x=>x.id==='method')?.list,m]])(old||[]).forEach(v=>{if(!now.includes(v))l.splice(l.indexOf(v),1)});
     await write(['settings','locations'],o=>{o('settings').put({id:'status',list:s});o('settings').put({id:'method',list:m});o('locations').clear();lines('#ol').forEach((name,i)=>o('locations').put({id:'loc'+i,name}))});await loadOpts();await other()},'main')))}
